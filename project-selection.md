@@ -1,17 +1,15 @@
-Big Data Pre-processing (DBLP) 
+# Project Selection: Big Data Pre-processing (DBLP)
 
-DBLP (https://dblp.org/) is a well-known website to list research papers. However, their data is in XML only. The purpose is to transfer DBLP from XML to relational data. 
+## Overview
 
-Steps: 
+[DBLP](https://dblp.org/) is a well-known website that lists computer science research papers. However, its data is published in XML only. The purpose of this project is to transfer DBLP from XML into relational data.
 
-Download DBLP XML dataset from https://dblp.uni-trier.de/xml/ 
+## Steps
 
-Design a relational database which can contain DBLP data including tables such as paper, scholar, etc. 
+1. **Download** the DBLP XML dataset from <https://dblp.uni-trier.de/xml/>.
+2. **Design** a relational database that can hold DBLP data, with tables such as `paper`, `scholar`, etc.
+3. **Implement** a parser in Python that loads the XML data into a relational database such as MySQL, PostgreSQL, SQLite, or Hive.
 
-Use Python to implement a parse to parse the XML data into a relational database such as MySQL, PostgreSQL, SQLite, or Hive. 
+## References
 
-References: 
-
-https://dblp.org/faq/How+can+I+download+the+whole+dblp+dataset.html 
-https://dblp.org/xml/docu/dblpxml.pdf 
-https://dblp.org/xml/docu/dblpxmlreq.pdf 
+See [references.md](references.md).

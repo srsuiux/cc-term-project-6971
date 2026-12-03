@@ -13,3 +13,7 @@
 ## References
 
 See [references.md](references.md).
+
+---
+
+[← Back to README](README.md)

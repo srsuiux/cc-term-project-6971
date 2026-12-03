@@ -87,3 +87,7 @@ dblp-xml-to-sql/
 - The DTD must be loaded or the parser fails on special characters.
 - Author names are not unique, and some records have missing or odd fields.
 - Loading is slow if indexes are created too early.
+
+---
+
+[← Back to README](README.md)

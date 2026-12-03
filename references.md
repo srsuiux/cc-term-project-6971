@@ -7,3 +7,7 @@
 - [DBLP XML requirements](https://dblp.org/xml/docu/dblpxmlreq.pdf) – XML requirements and record types (PDF)
 - [DBLP XML download](https://dblp.uni-trier.de/xml/) – `dblp.xml.gz` and `dblp.dtd`
 - [DBLP home](https://dblp.org/)
+
+---
+
+[← Back to README](README.md)

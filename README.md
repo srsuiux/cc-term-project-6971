@@ -1,8 +1,11 @@
 # DBLP XML to Relational Database
 
-**Course:** Cloud Computing and Big Data
-**Topic:** Big Data Pre-processing (DBLP)
-**Team:** Sumaia Islam and Sundar Raj Sharma, MCIS, YSU ([team.md](team.md))
+| | |
+|---|---|
+| **Course** | Cloud Computing and Big Data |
+| **Topic** | Big Data Pre-processing (DBLP) |
+| **Team** | Sumaia Islam and Sundar Raj Sharma ([team.md](team.md)) |
+| **Program** | MCIS, Youngstown State University (YSU) |
 
 ## Overview
 

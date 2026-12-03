@@ -9,15 +9,17 @@
 
 ## Today: Thursday, December 3, 2026
 
-- [ ] Get approval from the instructor (pending, due today)
+- [ ] Get approval from the instructor (pending)
+- [ ] Project discussion with project mate
+- [ ] Develop v1 during the day (parser, schema, loader)
+- [ ] Collaborate with project mate (branches, code review)
+- [ ] Test v1 (parser tests, row counts, example queries)
 
 ## Tomorrow: Friday, December 4, 2026
 
-- [ ] Project discussion with project mate
-- [ ] Execution and rapid development
-- [ ] Collaboration with project mate (branches, code review)
-- [ ] Testing
-- [ ] **Submission by 11:59 PM**
+- [ ] Write the paper (ACM template)
+- [ ] Final review of code and paper together
+- [ ] **Submit by 11:59 PM**
 
 ---
 

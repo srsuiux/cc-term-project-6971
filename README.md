@@ -29,6 +29,7 @@ Tech stack, schema design, step-by-step plan, and work split: see **[approach.md
 | [approach.md](approach.md) | How we plan to solve it |
 | [references.md](references.md) | DBLP references and documentation |
 | [team.md](team.md) | Project team |
+| [todo.md](todo.md) | Task list and deadlines |
 
 ## References
 

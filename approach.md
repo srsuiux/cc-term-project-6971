@@ -13,8 +13,8 @@ DBLP is a well-known site that lists computer science papers, but its data is sh
 
 - **Python 3** for the parser and loader
 - **lxml** (`iterparse`) to read the XML as a stream, so we never load the whole file into memory
-- **PostgreSQL** as the database
-- **psycopg2 / `COPY`** for fast bulk loading
+- **SQLite** as the database (no server to set up)
+- Python's built-in **`sqlite3`** with batched inserts for bulk loading
 - **pytest** for small tests on the parser
 - **GitHub** for code, report, and history (shared with the instructor)
 - **ACM template** for the final report
@@ -32,7 +32,7 @@ Everything runs on a normal laptop. We don't need a cluster or cloud machines fo
    
    We will draw an ER diagram for the report. The schema may change a bit once we see the real data.
 3. **Write the parser.** Stream through the XML one record at a time, pull out the fields, and write them to CSV files in batches. The DBLP file uses a DTD for special characters (accented names, etc.), so the parser has to load it. We'll test on a small slice of the file first.
-4. **Load into PostgreSQL.** Use `COPY` to bulk-load the CSVs. We'll create indexes and foreign keys after loading, because that's much faster than doing it before.
+4. **Load into SQLite.** Bulk-load the CSVs with batched inserts. We'll create indexes after loading, because that's much faster than doing it before, and then check foreign keys.
 5. **Check the data.** Compare row counts against the XML, spot-check some papers by hand, and deal with messy cases like authors who share a name. DBLP marks those with numbers (like "Wei Wang 0001"), so we'll keep that as it is.
 6. **Show that it works.** Write a set of example queries:
    - top authors by number of papers
@@ -41,7 +41,7 @@ Everything runs on a normal laptop. We don't need a cluster or cloud machines fo
    - co-authors of a given author
    - title keyword search
    
-   We'll time some of these before and after adding indexes (with `EXPLAIN ANALYZE`) to show the difference on a big table.
+   We'll time some of these before and after adding indexes (with `EXPLAIN QUERY PLAN`) to show the difference on a big table.
 7. **Write the report** in the ACM template, including each member's contribution.
 
 ## How we split the work
@@ -54,8 +54,8 @@ We will design the schema together first, since everything else depends on it. A
 | GitHub repo, README, project structure | x | |
 | XML parser (stream, DTD, CSV output) | x | |
 | Parser tests and sample data | x | |
-| PostgreSQL setup | | x |
-| Bulk loader (`COPY`), indexes, constraints | | x |
+| SQLite setup | | x |
+| Bulk loader, indexes, constraints | | x |
 | Data validation (counts, spot checks, duplicate authors) | | x |
 | Example queries and timing before/after indexes | | x |
 | Report: intro, data, schema, parser sections | x | |

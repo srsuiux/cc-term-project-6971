@@ -35,8 +35,8 @@ Built so far: `sql/schema.sql`, the parser (`src/parse_dblp.py`) and its tests.
 
 - Python 3, with `lxml.iterparse` to stream the XML; never load the whole file into memory.
 - The parser must load `dblp.dtd`, or it fails on special characters.
-- Parser writes CSV in batches; PostgreSQL loads it with `COPY` through `psycopg2`.
-- Create indexes and foreign keys after loading, not before.
+- Parser writes CSV in batches; SQLite loads it with batched inserts through the built-in `sqlite3` module.
+- Create indexes after loading, not before; check foreign keys after loading.
 - Keep DBLP's numeric suffixes on duplicate author names (e.g. `Wei Wang 0001`).
 - Test with `pytest`, on a small slice of the data first.
 - The final report uses the ACM template and states each member's contribution.

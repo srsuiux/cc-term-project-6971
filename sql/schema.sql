@@ -1,7 +1,11 @@
--- DBLP relational schema (PostgreSQL).
--- Foreign keys, unique constraints and extra indexes are added after loading.
+-- DBLP relational schema (SQLite).
+-- Unique constraints and extra indexes are added after loading.
+-- Foreign keys are checked after loading.
 
-DROP TABLE IF EXISTS publication_author, publication, author, venue;
+DROP TABLE IF EXISTS publication_author;
+DROP TABLE IF EXISTS publication;
+DROP TABLE IF EXISTS author;
+DROP TABLE IF EXISTS venue;
 
 CREATE TABLE venue (
     id    integer PRIMARY KEY,

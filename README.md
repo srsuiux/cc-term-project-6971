@@ -30,6 +30,7 @@ Tech stack, schema design, step-by-step plan, and work split: see **[approach.md
 | [references.md](references.md) | DBLP references and documentation |
 | [team.md](team.md) | Project team |
 | [todo.md](todo.md) | Task list and deadlines |
+| [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
 
 ## References
 

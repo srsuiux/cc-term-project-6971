@@ -17,7 +17,10 @@ Term project for Cloud Computing and Big Data (MCIS, Youngstown State University
 
 **Final deadline:** Friday, December 4, 2026, 11:59 PM.
 
-The repository currently holds planning documents only; no code yet.
+Built so far: `sql/schema.sql`, the parser (`src/parse_dblp.py`) and its tests.
+
+- Test: `python3 -m pytest tests`
+- Parse: `python3 src/parse_dblp.py data/dblp.xml.gz --out data/csv` (`dblp.dtd` must be in `data/`; `--limit N` for a sample)
 
 ## Documents
 

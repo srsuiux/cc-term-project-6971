@@ -7,16 +7,16 @@
 - [x] Initialize the project (git repo, `.gitignore`, README, docs)
 - [x] Set up the approach ([approach.md](approach.md))
 
-## Today: Thursday, December 3, 2026
+## Remarks
 
-- [ ] Get approval from the instructor (pending)
+- **December 4, 2026:** Because of the tight deadline, we could not go to campus. Approval is automatic in this case, so we are proceeding with this project (DBLP XML to relational database).
+
+## Today: Friday, December 4, 2026
+
 - [ ] Project discussion with project mate
-- [ ] Develop v1 during the day (parser, schema, loader)
+- [ ] Develop v1 (parser, schema, loader)
 - [ ] Collaborate with project mate (branches, code review)
 - [ ] Test v1 (parser tests, row counts, example queries)
-
-## Tomorrow: Friday, December 4, 2026
-
 - [ ] Write the paper (ACM template)
 - [ ] Final review of code and paper together
 - [ ] **Submit by 11:59 PM**

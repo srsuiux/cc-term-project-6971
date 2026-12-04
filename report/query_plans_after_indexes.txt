@@ -1,0 +1,20 @@
+== top_authors
+   SCAN pa USING COVERING INDEX publication_author_author
+   SEARCH a USING INTEGER PRIMARY KEY (rowid=?)
+   USE TEMP B-TREE FOR ORDER BY
+== papers_per_year
+   SEARCH publication USING COVERING INDEX publication_year (year>?)
+== top_venues
+   SCAN p USING COVERING INDEX publication_venue
+   SEARCH v USING INTEGER PRIMARY KEY (rowid=?)
+   USE TEMP B-TREE FOR ORDER BY
+== coauthors
+   SEARCH a USING COVERING INDEX author_name (name=?)
+   SEARCH mine USING INDEX publication_author_author (author_id=?)
+   SEARCH theirs USING INDEX sqlite_autoindex_publication_author_1 (publication_id=?)
+   SEARCH other USING INTEGER PRIMARY KEY (rowid=?)
+   USE TEMP B-TREE FOR GROUP BY
+   USE TEMP B-TREE FOR ORDER BY
+== title_search
+   SCAN publication USING INDEX publication_year
+   USE TEMP B-TREE FOR RIGHT PART OF ORDER BY

@@ -17,9 +17,11 @@ Term project for Cloud Computing and Big Data (MCIS, Youngstown State University
 
 **Final deadline:** Friday, December 4, 2026, 11:59 PM.
 
-Built so far: `sql/schema.sql`, the parser (`src/parse_dblp.py`) and its tests.
+Built so far: schema, parser, SQLite loader, indexes, example queries and tests. Full-load results are in `report/results.md`.
 
 - Test: `python3 -m pytest tests`
+- Load: `python3 src/load_db.py data/dblp.xml.gz` (writes `data/dblp.db`, about 3.9 GB)
+- Query: `python3 src/run_queries.py`
 - Parse: `python3 src/parse_dblp.py data/dblp.xml.gz --out data/csv` (`dblp.dtd` must be in `data/`; `--limit N` for a sample)
 
 ## Documents

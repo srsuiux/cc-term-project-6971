@@ -14,9 +14,9 @@
 ## Today: Friday, December 4, 2026
 
 - [ ] Project discussion with project mate
-- [ ] Develop v1 (parser, schema, loader)
+- [x] Develop v1 (parser, schema, loader)
 - [ ] Collaborate with project mate (branches, code review)
-- [ ] Test v1 (parser tests, row counts, example queries)
+- [x] Test v1 (parser tests, row counts, example queries)
 - [ ] Write the paper (ACM template)
 - [ ] Final review of code and paper together
 - [ ] **Submit by 11:59 PM**

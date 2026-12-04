@@ -1,0 +1,57 @@
+
+== top_authors (60.152 s)
+H. Vincent Poor | 3328
+Dusit Niyato | 2846
+Philip S. Yu | 2765
+Zhu Han 0001 | 2681
+Yang Liu | 2653
+Dacheng Tao | 2595
+Wei Wang | 2565
+Mohamed-Slim Alouini | 2364
+Wei Zhang | 2261
+Yu Zhang | 2194
+
+== papers_per_year (10.396 s)
+2027 | 8825
+2026 | 504517
+2025 | 601271
+2024 | 587421
+2023 | 527655
+2022 | 485814
+2021 | 467091
+2020 | 438247
+2019 | 421346
+2018 | 378474
+
+== top_venues (11.570 s)
+CoRR | journal | 1024239
+IEEE Access | journal | 113923
+Sensors | journal | 64311
+ICASSP | conference | 47722
+Remote. Sens. | journal | 36114
+IGARSS | conference | 33702
+ICRA | conference | 32095
+Expert Syst. Appl. | journal | 30585
+AAAI | conference | 28468
+IROS | conference | 27934
+
+== coauthors (37.354 s)
+Michael W. Godfrey | 7
+Hadi Hemmati | 1
+Haroon Malik | 1
+Oleksii Kononenko | 1
+Olga Baysal | 1
+Reid Holmes | 1
+Sarah Nadi | 1
+
+== title_search (8.501 s)
+2027 | 3D HyFormer: A hybrid transformer with dense-sparse attention for point cloud semantic segmentation.
+2027 | A bilevel approach to correspondence-transformation co-optimization in point cloud registration.
+2027 | A digital twin-driven hybrid intelligence framework for resilient and scalable cloud-edge orchestration in industrial cyber-physical systems.
+2027 | A feature-fusion-based multi-channel rotational projection descriptor for non-rigid 3D point cloud registration.
+2027 | A geometry-aware global-local network for railway overhead contact system point cloud segmentation.
+2027 | A global point cloud semantic mapping method for underground spaces under extreme spatial constraints.
+2027 | A hybrid quantum-inspired genetic algorithm and multi-objective ant colony system framework for virtual machine scheduling in cloud data centers.
+2027 | A multi-objective optimization method for cloud data center resource management based on a repairable queueing system.
+2027 | A multi-space consistency learning framework for self-supervised point cloud completion.
+2027 | A novel cloud-edge collaborative digital twin framework for enhancing the maintenance efficiency and reliability strategies of vacuum heat treatment equipment.

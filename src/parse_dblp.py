@@ -60,6 +60,47 @@ def iter_records(path):
                 del parent[0]
 
 
+def iter_rows(xml_path, limit=None):
+    """Yield (table, row) pairs for every row of every table."""
+    author_ids, venue_ids = {}, {}
+    publication_id = 0
+
+    for record in iter_records(xml_path):
+        if limit is not None and publication_id >= limit:
+            break
+        publication_id += 1
+
+        venue_id = None
+        if record.tag in VENUE_FIELDS:
+            field, kind = VENUE_FIELDS[record.tag]
+            venue = text_of(record.find(field))
+            if venue:
+                venue_id = venue_ids.get((venue, kind))
+                if venue_id is None:
+                    venue_id = venue_ids[venue, kind] = len(venue_ids) + 1
+                    yield "venue", [venue_id, venue, kind]
+
+        year = text_of(record.find("year"))
+        yield "publication", [
+            publication_id,
+            record.get("key"),
+            record.tag,
+            text_of(record.find("title")),
+            int(year) if year and year.isdecimal() else None,
+            venue_id,
+            *(text_of(record.find(f))
+              for f in ("pages", "volume", "number", "ee")),
+        ]
+
+        names = filter(None, map(text_of, record.findall("author")))
+        for order, author in enumerate(names, start=1):
+            author_id = author_ids.get(author)
+            if author_id is None:
+                author_id = author_ids[author] = len(author_ids) + 1
+                yield "author", [author_id, author]
+            yield "publication_author", [publication_id, author_id, order]
+
+
 def parse(xml_path, out_dir, limit=None):
     """Write one CSV per table and return the number of rows in each."""
     out_dir = Path(out_dir)
@@ -67,52 +108,14 @@ def parse(xml_path, out_dir, limit=None):
 
     files = {name: open(out_dir / f"{name}.csv", "w", newline="",
                         encoding="utf-8") for name in TABLES}
-    writers = {name: csv.writer(f) for name, f in files.items()}
     counts = dict.fromkeys(TABLES, 0)
-    author_ids, venue_ids = {}, {}
-
-    def write(table, row):
-        writers[table].writerow(row)
-        counts[table] += 1
-
     try:
+        writers = {name: csv.writer(f) for name, f in files.items()}
         for name, columns in TABLES.items():
             writers[name].writerow(columns)
-
-        for record in iter_records(xml_path):
-            if limit is not None and counts["publication"] >= limit:
-                break
-            publication_id = counts["publication"] + 1
-
-            venue_id = None
-            if record.tag in VENUE_FIELDS:
-                field, kind = VENUE_FIELDS[record.tag]
-                venue = text_of(record.find(field))
-                if venue:
-                    venue_id = venue_ids.get((venue, kind))
-                    if venue_id is None:
-                        venue_id = venue_ids[venue, kind] = len(venue_ids) + 1
-                        write("venue", [venue_id, venue, kind])
-
-            year = text_of(record.find("year"))
-            write("publication", [
-                publication_id,
-                record.get("key"),
-                record.tag,
-                text_of(record.find("title")),
-                int(year) if year and year.isdecimal() else None,
-                venue_id,
-                *(text_of(record.find(f))
-                  for f in ("pages", "volume", "number", "ee")),
-            ])
-
-            names = filter(None, map(text_of, record.findall("author")))
-            for order, author in enumerate(names, start=1):
-                author_id = author_ids.get(author)
-                if author_id is None:
-                    author_id = author_ids[author] = len(author_ids) + 1
-                    write("author", [author_id, author])
-                write("publication_author", [publication_id, author_id, order])
+        for table, row in iter_rows(xml_path, limit):
+            writers[table].writerow(row)
+            counts[table] += 1
     finally:
         for f in files.values():
             f.close()

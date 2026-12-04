@@ -19,7 +19,7 @@ CREATE TABLE publication (
     type      text NOT NULL,
     title     text,
     year      smallint,
-    venue_id  integer,
+    venue_id  integer REFERENCES venue (id),
     pages     text,
     volume    text,
     number    text,
@@ -32,8 +32,8 @@ CREATE TABLE author (
 );
 
 CREATE TABLE publication_author (
-    publication_id  integer NOT NULL,
-    author_id       integer NOT NULL,
+    publication_id  integer NOT NULL REFERENCES publication (id),
+    author_id       integer NOT NULL REFERENCES author (id),
     author_order    smallint NOT NULL,
     PRIMARY KEY (publication_id, author_order)
 );

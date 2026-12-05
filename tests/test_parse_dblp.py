@@ -1,51 +1,20 @@
+"""Tests for the XML parser (src/parse_dblp.py)."""
+
 import csv
-import gzip
-import sys
-from pathlib import Path
 
-import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from parse_dblp import parse  # noqa: E402
-
-DTD = """<!ELEMENT dblp ANY>
-<!ENTITY uuml "&#252;">
-"""
-
-XML = """<?xml version="1.0" encoding="ISO-8859-1"?>
-<!DOCTYPE dblp SYSTEM "dblp.dtd">
-<dblp>
-<article key="journals/x/1">
-  <author>J&uuml;rgen Example</author><author>Wei Wang 0001</author>
-  <title>On H<sub>2</sub>O, "quoted".</title>
-  <journal>J. Tests</journal><year>2020</year><volume>1</volume>
-</article>
-<www key="homepages/x"><author>Home Page Only</author><title>Home Page</title></www>
-<inproceedings key="conf/x/2">
-  <author>Wei Wang 0001</author>
-  <title>Second.</title><booktitle>TestConf</booktitle><year>2021</year>
-</inproceedings>
-<phdthesis key="phd/x/3"><title>No author, no venue.</title></phdthesis>
-</dblp>
-"""
+from parse_dblp import parse
 
 
+# Read one of the CSV files written by the parser as a list of rows.
 def read(directory, table):
     with open(directory / f"{table}.csv", newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
-@pytest.fixture(params=["dblp.xml", "dblp.xml.gz"])
-def xml_path(tmp_path, request):
-    (tmp_path / "dblp.dtd").write_text(DTD, encoding="ascii")
-    path = tmp_path / request.param
-    opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "wb") as f:
-        f.write(XML.encode("ascii"))
-    return path
-
-
+# Parse the sample file and check the output.
+#
+# Covers row counts, inline markup and quotes in titles, empty fields,
+# special characters in names, and the order of authors.
 def test_parse(xml_path, tmp_path):
     out = tmp_path / "csv"
     counts = parse(xml_path, out)
@@ -63,5 +32,6 @@ def test_parse(xml_path, tmp_path):
         ("1", "1", "1"), ("1", "2", "2"), ("2", "2", "1")]
 
 
+# Check that `limit` stops the parser after that many publications.
 def test_limit(xml_path, tmp_path):
     assert parse(xml_path, tmp_path / "csv", limit=1)["publication"] == 1

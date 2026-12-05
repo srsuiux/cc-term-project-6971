@@ -32,18 +32,18 @@ Run on December 4, 2026, on a laptop. Source: `dblp.xml.gz` (1,127,967,677 bytes
 ## Database size
 
 - Without extra indexes: 2.87 GB
-- With indexes: 3.85 GB
-- Index creation took about 92 s.
+- With indexes: 3.98 GB
+- Index creation took about 92 s (measured before the author index was widened to include `publication_id`).
 
 ## Query timings (seconds)
 
 | Query | Before indexes | After indexes |
 |---|---|---|
-| Top authors | 60.152 | 6.819 |
-| Papers per year | 10.396 | 0.462 |
-| Top venues | 11.570 | 0.562 |
-| Co-authors of "Wei Wang 0001" | 37.354 | 0.013 |
-| Title keyword "cloud" | 8.501 | 1.160 |
+| Top authors | 70.497 | 8.886 |
+| Papers per year | 13.710 | 0.811 |
+| Top venues | 14.294 | 0.603 |
+| Co-authors of "Wei Wang 0001" | 49.625 | 0.018 |
+| Title keyword "cloud" | 12.281 | 1.276 |
 
 Each query was timed once, without clearing the file cache, so treat the figures as indicative. Full output: [before](queries_before_indexes.txt), [after](queries_after_indexes.txt), [query plans](query_plans_after_indexes.txt).
 
@@ -53,6 +53,11 @@ Each query was timed once, without clearing the file cache, so treat the figures
 - DBLP includes records dated 2027.
 - "www" records (person pages) are not loaded, and editors are not stored as authors.
 - Author names without a DBLP number (e.g. `Wei Wang`) may cover more than one person.
+- 334 publication and author pairs appear more than once (335 extra rows, 268 authors). The author queries count distinct publications, so these are counted once.
+
+## Spot check
+
+12 records (Codd 1970, MapReduce 2004 and 10 random articles and conference papers) were compared with the source XML by a separate script. Title, year, venue, pages and author order all matched. They have not yet been compared with the dblp.org website.
 
 ---
 

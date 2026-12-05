@@ -1,17 +1,17 @@
 
-== top_authors (60.152 s)
+== top_authors (70.497 s)
 H. Vincent Poor | 3328
 Dusit Niyato | 2846
 Philip S. Yu | 2765
 Zhu Han 0001 | 2681
-Yang Liu | 2653
+Yang Liu | 2649
 Dacheng Tao | 2595
 Wei Wang | 2565
 Mohamed-Slim Alouini | 2364
-Wei Zhang | 2261
+Wei Zhang | 2260
 Yu Zhang | 2194
 
-== papers_per_year (10.396 s)
+== papers_per_year (13.710 s)
 2027 | 8825
 2026 | 504517
 2025 | 601271
@@ -23,7 +23,7 @@ Yu Zhang | 2194
 2019 | 421346
 2018 | 378474
 
-== top_venues (11.570 s)
+== top_venues (14.294 s)
 CoRR | journal | 1024239
 IEEE Access | journal | 113923
 Sensors | journal | 64311
@@ -35,7 +35,7 @@ Expert Syst. Appl. | journal | 30585
 AAAI | conference | 28468
 IROS | conference | 27934
 
-== coauthors (37.354 s)
+== coauthors (49.625 s)
 Michael W. Godfrey | 7
 Hadi Hemmati | 1
 Haroon Malik | 1
@@ -44,7 +44,7 @@ Olga Baysal | 1
 Reid Holmes | 1
 Sarah Nadi | 1
 
-== title_search (8.501 s)
+== title_search (12.281 s)
 2027 | 3D HyFormer: A hybrid transformer with dense-sparse attention for point cloud semantic segmentation.
 2027 | A bilevel approach to correspondence-transformation co-optimization in point cloud registration.
 2027 | A digital twin-driven hybrid intelligence framework for resilient and scalable cloud-edge orchestration in industrial cyber-physical systems.

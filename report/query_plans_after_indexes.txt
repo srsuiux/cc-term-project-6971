@@ -10,10 +10,11 @@
    USE TEMP B-TREE FOR ORDER BY
 == coauthors
    SEARCH a USING COVERING INDEX author_name (name=?)
-   SEARCH mine USING INDEX publication_author_author (author_id=?)
+   SEARCH mine USING COVERING INDEX publication_author_author (author_id=?)
    SEARCH theirs USING INDEX sqlite_autoindex_publication_author_1 (publication_id=?)
    SEARCH other USING INTEGER PRIMARY KEY (rowid=?)
    USE TEMP B-TREE FOR GROUP BY
+   USE TEMP B-TREE FOR count(DISTINCT)
    USE TEMP B-TREE FOR ORDER BY
 == title_search
    SCAN publication USING INDEX publication_year

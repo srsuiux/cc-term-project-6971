@@ -62,3 +62,7 @@ Some fields do not apply to every record type. For example, theses and books get
 - 117,926 publications have no author. Editors are not stored as authors.
 
 A name without a number (such as `Wei Wang`) may cover more than one person.
+
+---
+
+[← Back to README](../README.md)

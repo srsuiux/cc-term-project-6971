@@ -75,3 +75,7 @@ Each query was timed once without clearing the file cache, so the figures are in
 - Person pages (`www` records) are not loaded, and editors are not stored as authors.
 - Authors are matched by name only.
 - Title keyword search cannot use an ordinary index for the match itself.
+
+---
+
+[← Back to README](../README.md)

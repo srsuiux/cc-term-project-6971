@@ -50,9 +50,14 @@ python3 src/run_queries.py
 
 The full load writes `data/dblp.db` (about 3.9 GB). To export CSV files instead, run `python3 src/parse_dblp.py data/dblp.xml.gz --out data/csv`.
 
-Row counts, validation and query timings: [report/results.md](report/results.md).
+## Documents
 
-Data profile: [docs/data.md](docs/data.md). Schema and ER diagram: [docs/schema.md](docs/schema.md). Sample report: [docs/report.md](docs/report.md).
+| File | Description |
+|---|---|
+| [docs/data.md](docs/data.md) | Data source, record types, missing values, authors |
+| [docs/schema.md](docs/schema.md) | ER diagram, tables, XML-to-database mapping |
+| [docs/report.md](docs/report.md) | Sample report: method, results, query timings |
+| [report/results.md](report/results.md) | Row counts, validation, full query timings |
 
 ## Tasks
 

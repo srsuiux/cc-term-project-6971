@@ -65,3 +65,7 @@ erDiagram
 - A venue is identified by name and kind together.
 - Indexes ([sql/indexes.sql](../sql/indexes.sql)) are created after loading: unique indexes on publication key, author name and venue, plus indexes on year, venue and author.
 - Foreign keys are checked after loading.
+
+---
+
+[← Back to README](../README.md)

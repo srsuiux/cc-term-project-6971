@@ -3,10 +3,9 @@
 | | |
 |---|---|
 | **Course** | Cloud Computing and Big Data |
-| **Instructor** | Prof. Feng "George" Yu |
 | **Topic** | Big Data Pre-processing (DBLP) |
 | **Student** | Sundar Raj Sharma |
-| **Program** | MCIS, Youngstown State University (YSU) |
+| **Deadline** | Friday, December 4, 2026, 11:59 PM |
 
 ## Overview
 

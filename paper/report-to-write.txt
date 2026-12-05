@@ -8,3 +8,20 @@ Results: Row counts, load time, validation results, and query timings. Use repor
 Challenges and limitations: Problems you hit during loading, and what the project doesn't cover, such as only one database engine tested.
 Conclusion: A short summary of what works and what you would do next.
 References: The DBLP FAQ, the XML documentation PDFs, and the download page.
+
+
+- We also need to add the code snippets, from our actual codebase, and the output. or the results, 
+- we dont need to slow all the testing logs and all. we need to show the major logs, with some queries tested. 
+- we need to put our er diagram therein the report. 
+- may be we need to conert those into iamge and then place it there. so it goes perfect fit. 
+- in he impoemenation let;s keep the major Implementationand what and how we did , no need to keep the entire log of git or so. just keep major
+steps we did. like parsing data, storing and processing, indexing etc. 
+
+in the report also mention the following information. 
+all the refernces link, https://github.com/srsuiux/cc-term-project-6971
+sharmasundarraj@gmail.com
+YOUNGSTON state university, MCIS. 
+
+Try to keep the Project structure simple and clean. Take the sample from the sample-paper.tex. and follow the way the paper is written, the way 
+it is starting and written the pattern from those words or tokens. 
+

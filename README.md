@@ -66,6 +66,8 @@ The full load writes `data/dblp.db` (about 4 GB). To export CSV files instead, r
 | [docs/schema.md](docs/schema.md) | ER diagram, tables, XML-to-database mapping |
 | [docs/report.md](docs/report.md) | Sample report: method, results, query timings |
 | [report/results.md](report/results.md) | Row counts, validation, full query timings |
+| [paper/cc-term-project.pdf](paper/cc-term-project.pdf) | Final report (PDF) |
+| [paper/cc-term-project.tex](paper/cc-term-project.tex) | Final report (LaTeX source) |
 | [paper/sample-paper.tex](paper/sample-paper.tex) | Sample paper (LaTeX) |
 
 ## References

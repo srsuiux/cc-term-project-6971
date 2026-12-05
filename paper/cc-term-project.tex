@@ -1,14 +1,396 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+% Term project report, Cloud Computing and Big Data.
+% Layout follows acm-guidelines/ACM-Formatting-Guidelines.pdf.
+% Compile with pdfLaTeX (for example on Overleaf) from inside paper/.
+\documentclass[9pt,twocolumn,letterpaper]{extarticle}
 
-\title{cc-term-project-report}
-\author{Sundar Sharma}
-\date{December 2026}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}                 % Times New Roman
+\usepackage[scaled=0.85]{beramono}    % code font
+\usepackage[margin=0.75in,columnsep=0.33in]{geometry}
+\usepackage{titlesec,graphicx,booktabs,tabularx,listings,enumitem,caption}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+% Headings: 11 pt, bold, left aligned, numbered 1., 1.1
+\titleformat{\section}{\fontsize{11}{13}\selectfont\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\fontsize{10}{12}\selectfont\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{nosep,leftmargin=1.2em}
+\captionsetup{font=small,labelfont=bf}
+\emergencystretch=1.5em
+
+\lstset{basicstyle=\ttfamily\fontsize{7}{8.4}\selectfont,
+  columns=fullflexible,keepspaces=true,breaklines=true,
+  frame=single,framerule=0.3pt,xleftmargin=3pt,xrightmargin=3pt,
+  aboveskip=5pt,belowskip=3pt,showstringspaces=false,
+  captionpos=b,upquote=true}
 
 \begin{document}
 
-\maketitle
+\twocolumn[{%
+\begin{center}
+{\fontsize{17.5}{21}\selectfont\bfseries From One XML File to Relational Tables\par}
+\vspace{3pt}
+{\fontsize{12}{15}\selectfont Parsing and Loading the DBLP Dataset into SQLite\par}
+\vspace{8pt}
+{\fontsize{12}{15}\selectfont Sundar Raj Sharma\par}
+{\fontsize{10}{12}\selectfont
+MCIS, Youngstown State University\\
+Youngstown, Ohio, USA\\
+ssharma33@ysu.student.edu\par}
+\end{center}
+\vspace{10pt}}]
+
+\section*{ABSTRACT}
+DBLP is a list of computer science papers. Its data comes as one big XML file, which is hard to search. In this project, I built a Python program that reads this file as a stream and loads it into four relational tables in SQLite. The full load gave 8,885,362 publications, 4,363,300 author names and 20,569 venues. The counts for each record type match the XML file, and the foreign key check passes. Adding indexes after loading reduced the time of one co-author query from 49.6 seconds to 0.018 seconds. I also explain the problems with author names and what the project does not do.
+
+\section*{CCS CONCEPTS}
+$\bullet$ Information systems $\rightarrow$ Relational database model; Extraction, transformation and loading; Semi-structured data.
+
+\section*{KEYWORDS}
+DBLP, XML parsing, SQLite, relational schema, data loading, indexing, big data pre-processing
 
 \section{Introduction}
+DBLP~\cite{dblp} is a well-known website that lists research papers in computer science. Its data is free to download, but it comes as one XML file~\cite{download}. XML is fine for sharing data, but it is not easy to ask questions from it. To find the co-authors of one person, a program has to read through millions of records, and it has to do it again for the next question.
+
+My goal was to move the data into tables, so I can search it with normal SQL. In this report, I describe the dataset, the database design, how I parsed and loaded the data, how I tested it, and what the results are. The source code is public~\cite{repo}.
+
+\section{Dataset}
+The source is the file \texttt{dblp.xml.gz} with its definition file \texttt{dblp.dtd}~\cite{download,faq}. The compressed file is 1,127,967,677 bytes (about 1.1 GB), and its MD5 checksum matched the one published by DBLP. The data was downloaded and loaded on December 4, 2026.
+
+All records are children of one root element, \texttt{dblp}~\cite{xmldoc,xmlreq}. Each record has a type, a key, and fields such as \texttt{author}, \texttt{title} and \texttt{year}. Listing~\ref{lst:xml} shows one real record from the file.
+
+\begin{lstlisting}[float=tp,caption={A conference paper in the XML file (line breaks added).},label={lst:xml}]
+<inproceedings mdate="2021-02-02" key="conf/osdi/DeanG04">
+ <author>Jeffrey Dean</author>
+ <author>Sanjay Ghemawat</author>
+ <title>MapReduce: Simplified Data Processing on Large
+        Clusters.</title>
+ <pages>137-150</pages>
+ <year>2004</year>
+ <crossref>conf/osdi/2004</crossref>
+ <booktitle>OSDI</booktitle>
+ <ee type="oa">
+   http://www.usenix.org/events/osdi04/tech/dean.html</ee>
+ <url>db/conf/osdi/osdi2004.html#DeanG04</url>
+</inproceedings>
+\end{lstlisting}
+
+I load seven record types (Table~\ref{tab:types}). The \texttt{www} records are person home pages and not publications, so they are skipped. The years run from 1936 to 2027, and only 3 records have no year.
+
+\begin{table}[ht]
+\centering\small
+\caption{Publications loaded, by record type.}\label{tab:types}
+\begin{tabular}{lrr}
+\toprule
+Record type & Records & Share \\
+\midrule
+article & 4,551,966 & 51.23\% \\
+inproceedings & 4,015,413 & 45.19\% \\
+phdthesis & 159,006 & 1.79\% \\
+incollection & 71,264 & 0.80\% \\
+proceedings & 66,010 & 0.74\% \\
+book & 21,675 & 0.24\% \\
+mastersthesis & 28 & $<$0.01\% \\
+\midrule
+Total & 8,885,362 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Missing values}
+Many fields are optional. A field that is missing or empty is stored as \texttt{NULL}, and so is a year that is not a number. All authors are kept, but if another field appears more than once, only the first value is kept. Table~\ref{tab:missing} shows how often each column is empty. This is often expected: for example, a conference paper usually has no volume, and a thesis gets no venue. Also, 117,926 publications have no author.
+
+\begin{table}[ht]
+\centering\small
+\caption{Missing values in the publication table.}\label{tab:missing}
+\begin{tabular}{lrr}
+\toprule
+Column & Rows without a value & Share \\
+\midrule
+title & 0 & 0\% \\
+year & 3 & $<$0.01\% \\
+venue\_id & 181,646 & 2.04\% \\
+ee & 178,643 & 2.01\% \\
+pages & 1,646,057 & 18.53\% \\
+volume & 4,298,475 & 48.38\% \\
+number & 6,187,630 & 69.64\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Author names}
+Different people can have the same name. DBLP separates them with a number, such as \texttt{Wei Wang 0001}. I keep these numbers, because removing them would merge different people into one. There are 164,001 names with a number. For the name \emph{Wei Wang} alone, there are 523 separate entries. The entry without a number has 2,565 publications and may still cover more than one person.
+
+\section{Database Design}
+The database has four tables (Figure~\ref{fig:er}). One publication can have many authors, and one author can write many publications. This is a many-to-many relationship, so it needs a linking table, \texttt{publication\_author}, which also keeps the order of the authors. Author and venue names are stored only once in their own tables, and the other tables refer to them by a number. This way the same text is not repeated millions of times.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/er-diagram.pdf}
+\caption{ER diagram of the database. PK is a primary key and FK is a foreign key.}\label{fig:er}
+\end{figure*}
+
+\begin{itemize}
+\item \textbf{publication}: one row for each DBLP record.
+\item \textbf{author}: one row for each distinct author name.
+\item \textbf{publication\_author}: who wrote what, and in which order.
+\item \textbf{venue}: a journal, conference or book, identified by its name and kind together.
+\end{itemize}
+
+Table~\ref{tab:map} shows where each XML field goes.
+
+\begin{table}[ht]
+\centering\small
+\caption{Mapping from XML to the database.}\label{tab:map}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+XML & Database column \\
+\midrule
+record tag & publication.type \\
+key attribute & publication.dblp\_key \\
+title, year, pages, volume, number, ee & columns of publication with the same names \\
+journal (article) & venue.name, kind journal \\
+booktitle (inproceedings, proceedings) & venue.name, kind conference \\
+booktitle (incollection) & venue.name, kind book \\
+author & author.name and publication\_author \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Implementation}
+There are three main steps: reading the XML, saving the rows, and adding indexes. The code is arranged like this.
+
+\begin{lstlisting}
+src/parse_dblp.py    XML  -> table rows (or CSV files)
+src/load_db.py       rows -> SQLite database
+src/run_queries.py   run and time the example queries
+sql/                 schema.sql, indexes.sql, queries.sql
+tests/               pytest tests
+\end{lstlisting}
+
+\subsection{Parsing the XML}
+The file is too big to read into memory all at once, so I use \texttt{iterparse} from \texttt{lxml}~\cite{lxml}, which gives one element at a time. After a record is used, it is cleared, and the records before it are deleted (Listing~\ref{lst:parse}). Without this step, the tree would keep growing. The parser also loads \texttt{dblp.dtd}, because names and titles use special characters such as \texttt{\&uuml;} that are defined there.
+
+\begin{lstlisting}[language=Python,caption={Streaming the records (parse\_dblp.py).},label={lst:parse}]
+context = etree.iterparse(
+    source, events=("end",), load_dtd=True,
+    resolve_entities=True,
+    no_network=True, huge_tree=True,
+)
+for _, element in context:
+    parent = element.getparent()
+    if parent is None or parent.getparent() is not None:
+        continue
+    if element.tag in PUBLICATION_TYPES:
+        yield element
+    # Free the record and the ones before it.
+    element.clear()
+    while element.getprevious() is not None:
+        del parent[0]
+\end{lstlisting}
+
+Each author and venue gets a number the first time it is seen (Listing~\ref{lst:id}). The numbers are kept in a dictionary, so this part of the memory does grow with the number of distinct names.
+
+\begin{lstlisting}[language=Python,caption={Giving numbers to authors and venues.},label={lst:id}]
+def get_id(ids, key):
+    if key in ids:
+        return ids[key], False
+    ids[key] = len(ids) + 1
+    return ids[key], True
+\end{lstlisting}
+
+\subsection{Storing the rows}
+Inserting one row at a time is slow, so the loader collects 10,000 rows for a table and inserts them together with \texttt{executemany} (Listing~\ref{lst:batch}). It also turns off the journal and disk synchronisation of SQLite. This has a risk: if it crashes, the database can break. But I can always build it again from the XML file.
+
+\begin{lstlisting}[language=Python,caption={Batched inserts (load\_db.py).},label={lst:batch}]
+connection.execute("PRAGMA journal_mode = OFF")
+connection.execute("PRAGMA synchronous = OFF")
+...
+for table, row in iter_rows(xml_path, limit):
+    batches[table].append(row)
+    if len(batches[table]) >= BATCH_SIZE:
+        flush(table)
+\end{lstlisting}
+
+\subsection{Indexing and checking}
+The indexes are created after all rows are inserted, so that they do not have to be updated for every new row. Unique indexes on the publication key, author name and venue also confirm that there are no duplicates (Listing~\ref{lst:index}). At the end, the loader runs \texttt{PRAGMA foreign\_key\_check} and stops with an error if any link points to a missing row.
+
+\begin{lstlisting}[language=SQL,caption={Indexes (indexes.sql).},label={lst:index}]
+CREATE UNIQUE INDEX publication_dblp_key
+    ON publication (dblp_key);
+CREATE UNIQUE INDEX author_name ON author (name);
+CREATE UNIQUE INDEX venue_name_kind ON venue (name, kind);
+CREATE INDEX publication_year ON publication (year);
+CREATE INDEX publication_venue ON publication (venue_id);
+CREATE INDEX publication_author_author
+    ON publication_author (author_id, publication_id);
+ANALYZE;
+\end{lstlisting}
+
+\section{Tools}
+I used Python 3.13, \texttt{lxml} for parsing, SQLite 3.45 through the built-in \texttt{sqlite3} module~\cite{sqlite}, and \texttt{pytest} for testing, on a laptop with an Apple M1 processor and 8 GB of memory.
+
+I picked SQLite instead of MySQL, PostgreSQL or Hive mostly because it is simple. There is no server to install or manage, the whole database is one file, and Python can use it directly. The data is large but still fits on one laptop. MySQL and PostgreSQL would be better if many users had to write to the database at the same time, and Hive is made for data spread over a cluster. I did not need either of these.
+
+\section{Testing}
+The tests use a very small XML file with three publications and one \texttt{www} record. Each test runs on a plain and on a compressed copy of it.
+
+\begin{itemize}
+\item \texttt{test\_parse}: row counts, markup and quotes inside titles, empty fields, special characters in names, and author order.
+\item \texttt{test\_limit}: the parser stops after the given number of publications.
+\item \texttt{test\_load\_and\_query}: loading, loading again without duplicating rows, all five queries, and that an author listed twice on a paper is counted once.
+\end{itemize}
+
+\begin{lstlisting}[caption={Test results.}]
+test_load_and_query[dblp.xml]     PASSED
+test_load_and_query[dblp.xml.gz]  PASSED
+test_parse[dblp.xml]              PASSED
+test_parse[dblp.xml.gz]           PASSED
+test_limit[dblp.xml]              PASSED
+test_limit[dblp.xml.gz]           PASSED
+============ 6 passed ============
+\end{lstlisting}
+
+\section{Results}
+\subsection{Loading}
+Listing~\ref{lst:load} is the output of the full load. In a timed run without indexes, parsing and inserting took 476 seconds (about 8 minutes), with a peak memory use of 574 MB. This run also passed the foreign key check. Creating the indexes took about 98 seconds, timed on copies of the tables, one table at a time. The database is 2.87 GB without the extra indexes and 3.98 GB with them.
+
+\begin{lstlisting}[caption={Row counts reported by the loader.},label={lst:load}]
+$ python3 src/load_db.py data/dblp.xml.gz
+venue: 20569
+publication: 8885362
+author: 4363300
+publication_author: 30718928
+\end{lstlisting}
+
+\subsection{Validation}
+\begin{itemize}
+\item The number of publications of each type matches a separate count of the record tags in the XML file.
+\item The foreign key check passed, and the unique indexes were created without conflicts.
+\item For 12 records (two well-known papers and 10 random ones), the title, year, venue, pages and author order in the database matched the XML file. I did not compare them with the DBLP website.
+\end{itemize}
+
+\subsection{Queries}
+I wrote five example queries. Listing~\ref{lst:coq} finds the co-authors of a given author. It joins \texttt{publication\_author} with itself: one copy for the author's papers and one for the other people on those papers.
+
+\begin{lstlisting}[language=SQL,caption={The co-author query (queries.sql).},label={lst:coq}]
+SELECT other.name,
+       COUNT(DISTINCT mine.publication_id) AS shared_papers
+FROM author a
+JOIN publication_author mine ON mine.author_id = a.id
+JOIN publication_author theirs
+  ON theirs.publication_id = mine.publication_id
+ AND theirs.author_id <> a.id
+JOIN author other ON other.id = theirs.author_id
+WHERE a.name = :author
+GROUP BY other.id
+ORDER BY shared_papers DESC, other.name
+LIMIT 10;
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Part of the query output on the full database.}]
+== top_authors
+H. Vincent Poor | 3328
+Dusit Niyato    | 2846
+Philip S. Yu    | 2765
+Zhu Han 0001    | 2681
+Yang Liu        | 2649
+
+== top_venues
+CoRR        | journal    | 1024239
+IEEE Access | journal    | 113923
+Sensors     | journal    | 64311
+ICASSP      | conference | 47722
+
+== papers_per_year
+2025 | 601271
+2024 | 587421
+2023 | 527655
+
+== coauthors (Wei Wang 0001)
+Michael W. Godfrey | 7
+Hadi Hemmati       | 1
+Haroon Malik       | 1
+\end{lstlisting}
+
+\subsection{Effect of indexes}
+Table~\ref{tab:time} compares the query times. The co-author query gains the most, because with the indexes SQLite goes straight to the rows of one author instead of reading the large tables. The top authors query still takes about 9 seconds, because it has to count every author's publications.
+
+\begin{table}[ht]
+\centering\small
+\caption{Query times in seconds, before and after indexing.}\label{tab:time}
+\begin{tabular}{lrr}
+\toprule
+Query & Before & After \\
+\midrule
+Top authors & 70.497 & 8.886 \\
+Papers per year & 13.710 & 0.811 \\
+Top venues & 14.294 & 0.603 \\
+Co-authors of one author & 49.625 & 0.018 \\
+Title keyword ``cloud'' & 12.281 & 1.276 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each query was timed only once and the file cache was not cleared, so these numbers only give an idea of the difference, not exact speeds. The query plan shows that the index is used:
+
+\begin{minipage}{\columnwidth}
+\begin{lstlisting}
+== coauthors
+SEARCH a USING COVERING INDEX author_name (name=?)
+SEARCH mine USING COVERING INDEX publication_author_author
+       (author_id=?)
+SEARCH theirs USING INDEX sqlite_autoindex_publication_author_1
+       (publication_id=?)
+\end{lstlisting}
+\end{minipage}
+
+\section{Challenges and Limitations}
+\subsection{Challenges}
+\begin{itemize}
+\item \textbf{File size.} The data had to be streamed, and finished records had to be removed from memory.
+\item \textbf{Special characters.} The parser needs the DTD file next to the XML file to read them.
+\item \textbf{Repeated authors.} I found 334 cases where the same name is listed twice on one publication (335 extra rows). This made some counts too high, for example 2,653 instead of 2,649 for Yang Liu. I changed the queries to count distinct publications, and added the publication number to the author index so the query does not become too slow.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+\item Only one database engine, SQLite, was tested.
+\item Authors are matched by name only, so a name without a number may mix several people.
+\item Editors, person pages, citations and most XML attributes are not loaded, and only the first \texttt{ee} link is kept.
+\item The title search uses \texttt{LIKE}, which cannot use an ordinary index for matching. It also matches inside longer words.
+\item An update means loading the whole file again.
+\item Some records are dated 2027, and the newest years are not complete.
+\end{itemize}
+
+\section{Conclusion}
+In this project, I loaded the DBLP XML file into four relational tables that can be queried with SQL. Streaming kept the XML tree out of memory, batched inserts handled over 30 million author links, and indexes created after loading made the example queries much faster. What I learned is that loading the data is only one part. I also had to check the counts, because small problems like a repeated author name can change the results.
+
+Next, I would like to add a better title search, update the data without loading everything again, compare SQLite with PostgreSQL, and use extra information, like ORCID IDs, to tell apart authors with the same name.
+
+\section{Contribution Statement}
+I worked on this project individually.
+
+\section*{ACKNOWLEDGEMENTS}
+I thank Prof. Feng ``George'' Yu for the Cloud Computing and Big Data course, and DBLP for making its data freely available.
+
+\renewcommand{\refname}{REFERENCES}
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{dblp} DBLP computer science bibliography. \url{https://dblp.org/}
+\bibitem{download} DBLP XML download. \url{https://dblp.uni-trier.de/xml/}
+\bibitem{faq} DBLP FAQ: How can I download the whole dblp dataset? \url{https://dblp.org/faq/How+can+I+download+the+whole+dblp+dataset.html}
+\bibitem{xmldoc} DBLP XML documentation. \url{https://dblp.org/xml/docu/dblpxml.pdf}
+\bibitem{xmlreq} DBLP XML requirements. \url{https://dblp.org/xml/docu/dblpxmlreq.pdf}
+\bibitem{lxml} lxml documentation: Parsing XML and HTML. \url{https://lxml.de/parsing.html}
+\bibitem{sqlite} SQLite documentation. \url{https://sqlite.org/docs.html}
+\bibitem{repo} Project source code. \url{https://github.com/srsuiux/cc-term-project-6971}
+\end{thebibliography}
 
 \end{document}

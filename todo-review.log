@@ -1,0 +1,192 @@
+TODO REVIEW: loader, indexes and queries (src/load_db.py, sql/)
+Date: December 4, 2026
+Environment: macOS, Python 3.13.5, pytest 8.3.4
+
+SUMMARY
+  Tests: 6 of 6 passed. Sample load: passed. Indexes: used.
+  Found: 334 cases of the same author listed twice on one paper.
+  No code was changed during these checks. See FOLLOW-UP at the end.
+
+
+1. RUN THE TESTS                                                    [PASS]
+
+  Command: python3 -m pytest tests -v -p no:cacheprovider
+
+  test_load_db.py     test_load_and_query[dblp.xml]       PASSED
+  test_load_db.py     test_load_and_query[dblp.xml.gz]    PASSED
+  test_parse_dblp.py  test_parse[dblp.xml]                PASSED
+  test_parse_dblp.py  test_parse[dblp.xml.gz]             PASSED
+  test_parse_dblp.py  test_limit[dblp.xml]                PASSED
+  test_parse_dblp.py  test_limit[dblp.xml.gz]             PASSED
+  6 passed in 0.10s
+
+
+2. SAMPLE LOAD                                                      [PASS]
+
+  Command: python3 src/load_db.py data/dblp.xml.gz --db data/sample.db --limit 100000
+
+  venue                 1,076
+  publication         100,000
+  author              128,432
+  publication_author  294,654
+  Time 4.59 s, size 41,861,120 bytes. The foreign key check passed
+  (the loader stops with an error if it fails).
+
+  WARNING: loading drops and rebuilds the tables. Without --db it
+  replaces the full database, data/dblp.db.
+
+  The sample is the first 100,000 records in the file, not a random mix:
+  inproceedings 50,248 / incollection 44,798 / book 4,724 /
+  proceedings 218 / mastersthesis 6 / article 3 / phdthesis 3.
+  So its results are different from the full database.
+
+
+3. QUERIES ON THE SAMPLE                                            [PASS]
+
+  Command: python3 src/run_queries.py --db data/sample.db
+
+  top_authors (0.027 s)
+    Adriano Camps 279, Jianyu Yang 0001 236, Oscar Castillo 0001 213,
+    Jiancheng Shi 0001 190, Lorenzo Bruzzone 189, Irena Hajnsek 175,
+    Patricia Melin 174, Yulin Huang 0001 170,
+    V. Chandrasekar 0001 150, Liangpei Zhang 0001 139
+
+  papers_per_year (0.001 s)
+    2027: 6, 2026: 780, 2025: 751, 2024: 3409, 2023: 3104,
+    2022: 2717, 2021: 3126, 2020: 3294, 2019: 4291, 2018: 6393
+
+  top_venues (0.004 s)
+    IGARSS 33702, DAC 9817, Encyclopedia of GIS 3335,
+    Encyclopedia of Database Systems 3067, WCNC 1612,
+    Encyclopedia of Social Network Analysis and Mining (2nd ed.) 1581,
+    Encyclopedia of Biometrics 1487,
+    Encyclopedia of Database Systems (2nd ed.) 1413,
+    Encyclopedia of Cryptography and Security (2nd ed.) 1171,
+    Encyclopedia of Algorithms 1118
+
+  coauthors
+    "Wei Wang 0001" (default): no rows, because this author is not in
+    the sample. This is expected.
+    With --author "Adriano Camps" (0.084 s):
+    Hyuk Park 0001 90, Merce Vall-Llossera 86, Daniel Pascual 40,
+    Isaac Ramos-Perez 39, Xavier Bosch-Lluis 38,
+    Nereida Rodriguez-Alvarez 36, Enric Valencia 33, Jorge Querol 31,
+    Maria Piles 29, Raul Onrubia 28
+
+  title_search "cloud" (0.001 s), 10 newest matches, all from 2026:
+    C2C-Explorer; FlashFPS; GREEN; Hestia; HoloCode; Intelligent
+    Resource Scheduling in End-Edge-Cloud Networks; KCD-CAM; PS-CAM;
+    Point Cloud Intelligence; When Cloud TEEs Encounter Availability
+
+
+4. UNDERSTANDING THE CODE                                           [DONE]
+
+  Q: Why is loading fast?
+  A: Rows are inserted in groups of 10,000 instead of one at a time.
+     The loader also turns off SQLite's safety features (journal and
+     sync), so there is less writing to disk.
+
+  Q: What is the cost of that?
+  A: If the load is interrupted (crash, power cut), the database can be
+     left broken. That is acceptable here, because it can be rebuilt
+     from the XML file.
+
+  Q: When are foreign keys checked?
+  A: At the end, after loading and indexing. The check makes sure every
+     link points to a row that really exists.
+
+  Q: Why does the publication_author table exist?
+  A: One paper can have many authors, and one author can have many
+     papers. This table stores each paper-author pair, and the order of
+     the authors.
+
+  Q: Why create indexes after loading?
+  A: An index is like the index of a book: it helps find things quickly.
+     If it exists during loading, it must be updated for every new row.
+     Building it once at the end is faster. (General SQLite practice;
+     I did not time the two ways against each other.)
+
+  Q: What does each query return?
+  A: top_authors      the 10 authors with the most papers
+     papers_per_year  paper counts for the 10 latest years
+     top_venues       the 10 journals, conferences or books with the
+                      most papers
+     coauthors        the 10 people who wrote the most papers with a
+                      given author
+     title_search     the 10 newest titles containing a word
+
+
+5. ARE THE INDEXES USED?                                            [PASS]
+
+  Command: sqlite3 -readonly data/dblp.db
+           "EXPLAIN QUERY PLAN SELECT * FROM publication WHERE year = 2020;"
+  Result:  SEARCH publication USING INDEX publication_year (year=?)
+
+  Plans for the five queries on the full database:
+    top_authors      uses publication_author_author
+    papers_per_year  uses publication_year
+    top_venues       uses publication_venue
+    coauthors        uses author_name, publication_author_author and the
+                     primary key of publication_author
+    title_search     uses publication_year to read newest first
+
+  In simple words: SEARCH jumps to the matching rows. SCAN reads through
+  everything. title_search still has to check titles one by one.
+
+
+6. IS ANY AUTHOR LISTED TWICE ON ONE PAPER?                       [ISSUE]
+
+  Full database:
+    334 paper-author pairs appear more than once
+    335 extra rows (out of 30,718,928), affecting 268 authors
+  Examples (paper key, author, times listed):
+    conf/igarss/HeHZWLC18    Long He       2
+    conf/igarss/ZouWWZ17     Chengyi Wang  2
+    conf/cw/ZhangSCQSQ25     Wenhu Qin     2
+
+  Why it matters: top_authors and coauthors count rows, so these papers
+  are counted twice.
+
+  Effect on current results:
+    Author      Shown   Distinct papers
+    Yang Liu    2,653   2,649
+    Wei Zhang   2,261   2,260
+    The other 8 in the top 10 are exact. The top 10 order does not
+    change. No co-author result for "Wei Wang 0001" is affected.
+
+  I did not check whether the XML itself repeats these names, or whether
+  the two entries could be different people with the same name.
+
+  Suggested fix (not applied): in sql/queries.sql use
+  COUNT(DISTINCT ...) on the publication id, then update the numbers in
+  docs/report.md. Or keep the code and report it as a limitation.
+
+
+7. LIMITS TO MENTION IN THE REPORT                                  [DONE]
+
+  a) The title search matches inside longer words. On the sample,
+     "cloud" matched 1,039 titles, including "Keyword Clouds." and
+     "Tag Clouds.".
+  b) % and _ act as wildcards. Searching for "%" matched all 100,000
+     sample titles.
+  c) "Papers" includes every record type, such as theses and
+     proceedings volumes.
+  d) Repeated author rows (point 6).
+
+
+FOLLOW-UP (same day)
+  [x] Point 6 fixed: top_authors and coauthors count distinct
+      publications. The author index now includes publication_id.
+      Yang Liu is now 2,649 and Wei Zhang 2,260. Tests: 6 of 6 passed.
+  [x] Queries timed again without and with indexes; same results in
+      both. New timings are in report/results.md.
+  [x] --db warning added to the README.
+  [x] Duplicate author names noted in docs/data.md.
+  [x] 12 records compared with the source XML: all matched.
+  [ ] Compare the records below with dblp.org in a browser (the site
+      blocks automated requests). Address: https://dblp.org/rec/<key>
+        journals/cacm/Codd70
+        conf/osdi/DeanG04
+        journals/swevo/Pawlak19
+        conf/emnlp/KumarGGE25
+        conf/icmcs/XuHCYWZ23

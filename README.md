@@ -52,6 +52,8 @@ The full load writes `data/dblp.db` (about 3.9 GB). To export CSV files instead,
 
 Row counts, validation and query timings: [report/results.md](report/results.md).
 
+Data profile: [docs/data.md](docs/data.md).
+
 ## Tasks
 
 I am doing all the remaining work, due **December 4, 11:59 PM**.

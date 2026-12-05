@@ -1,0 +1,10 @@
+Introduction: What DBLP is, and why one huge XML file is hard to search. State the goal: load it into tables you can query with SQL.
+Dataset: Source (dblp.xml.gz and dblp.dtd), approximate size, record types, how missing values are handled, and how author names with numeric suffixes like Wei Wang 0001 are kept. Draw from docs/data.md.
+Database design: The ER diagram and the four tables (publication, author, publication_author, venue). Explain why the tables are split this way, and show how each XML field maps to a column. Draw from docs/schema.md.
+Implementation: Streaming the XML with lxml.iterparse so the whole file never sits in memory, loading the DTD for special characters, batched inserts, building indexes after loading, and the foreign-key check.
+Tools and why you chose them: SQLite over MySQL, PostgreSQL, or Hive. Give the reason in plain terms, such as simplicity and no server setup.
+Testing: The pytest tests and what they check.
+Results: Row counts, load time, validation results, and query timings. Use report/results.md, and write your own numbers rather than copying the sample in docs/report.md.
+Challenges and limitations: Problems you hit during loading, and what the project doesn't cover, such as only one database engine tested.
+Conclusion: A short summary of what works and what you would do next.
+References: The DBLP FAQ, the XML documentation PDFs, and the download page.

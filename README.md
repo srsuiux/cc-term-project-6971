@@ -61,6 +61,7 @@ The full load writes `data/dblp.db` (about 4 GB). To export CSV files instead, r
 
 | File | Description |
 |---|---|
+| [docs/xml.md](docs/xml.md) | XML structure before loading |
 | [docs/data.md](docs/data.md) | Data source, record types, missing values, authors |
 | [docs/schema.md](docs/schema.md) | ER diagram, tables, XML-to-database mapping |
 | [docs/report.md](docs/report.md) | Sample report: method, results, query timings |

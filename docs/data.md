@@ -63,6 +63,20 @@ Some fields do not apply to every record type. For example, theses and books get
 
 A name without a number (such as `Wei Wang`) may cover more than one person.
 
+### Duplicate names
+
+36,732 names have at least one numbered version. For 22,090 of them, the name also appears without a number.
+
+| Name | Entries (with and without number) | Publications across entries | Publications without a number |
+|---|---|---|---|
+| Wei Wang | 523 | 10,916 | 2,565 |
+| Yang Liu | 494 | 10,450 | 2,649 |
+| Wei Zhang | 396 | 7,941 | 2,260 |
+
+The database keeps each entry separate. Searching for a name without its number therefore gives only part of the publications under that name.
+
+334 publications list the same author name twice.
+
 ---
 
 [← Back to README](../README.md)

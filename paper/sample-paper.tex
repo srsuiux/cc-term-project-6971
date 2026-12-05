@@ -1,0 +1,97 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{titlesec}
+
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=1em
+
+\begin{document}
+
+\begin{center}
+{\fontsize{14}{17}\selectfont\bfseries Reducing Disk and Network Cost in Big Data Systems: A Survey of Spark, Haystack, and ApproxJoin\par}
+\vspace{8pt}
+{\bfseries Sundar Raj Sharma}\\
+Youngstown State University
+\end{center}
+
+\vspace{4pt}
+\textbf{Abstract.} The core of big data systems is data transfer. The data is moved through the disk I/O operations, through the network, or by re-loading from disk for every operation. In this survey, I read three papers that reduce each of the above costs: Spark caches the data in memory so that the iterative operation will not require disk access each time; Haystack, the Facebook photo storage, reduces file metadata to be able to read the photo with only one disk operation; ApproxJoin reduces the cost of the distributed join by filtering the non-matching data and doing the sampling in the join operation.
+
+\section{Introduction}
+
+In this survey, I will discuss each paper, compare them, and address the limitations.
+
+Cloud computing and big data systems are designed to run on many inexpensive machines. Such machines often fail, have slow disks compared to memory, and the inter-machine network has limited bandwidth. Thus, a reasonable first question for the designer is ``What is the most expensive in the workload and how can we optimize it?''
+
+Here I will consider three papers that answer the above question in three workloads: ``Spark: Cluster Computing with Working Sets'' by Zaharia et al.~\cite{spark} (HotCloud 2010), ``Finding a Needle in Haystack: Facebook's Photo Storage'' by Beaver et al.~\cite{haystack} (OSDI 2010), and ``Approximate Distributed Joins in Apache Spark'' by Le Quoc et al.~\cite{approxjoin} (2018). These papers are very different from each other: Spark is a processing framework, Haystack is a storage system, and ApproxJoin is a query technique. However, they share one main idea, which is the theme of this survey: each paper finds the most expensive cost in its own workload and changes the design to avoid that cost.
+
+\section{Spark: Keeping Working Sets in Memory}
+
+MapReduce and Dryad allow the programmer to write a job as a graph of steps without loops, and the system takes care of scheduling, failures, and load balancing. However, the authors say that this model is not suitable for two kinds of jobs. The first one is the iterative job, which is common in machine learning. For example, gradient descent goes through the same data many times, and in Hadoop each round is a new job that reads the input from disk again. The second one is interactive analysis, where the user sends many queries on the same big dataset, for example with Pig or Hive. Each query is a separate job that reads from disk, so it takes tens of seconds. In both cases, the same data, which the paper calls the working set, is used again and again, but the system cannot keep it between the operations~\cite{spark}.
+
+The solution of the paper is the resilient distributed dataset, or RDD. An RDD is a read-only collection of objects which is split into partitions over the machines of the cluster. It is called resilient because a lost partition can be rebuilt. To be able to do this, the RDD keeps a handle that tells how to compute it from the reliable storage such as HDFS, and which steps were used; this is called lineage. By default, RDDs are lazy, which means a partition is computed only when it is needed and it is deleted after the use. The programmer can use the cache action to keep the dataset in memory after the first computation. This is only a hint, and if the memory is not enough, Spark recomputes the missing partitions, similar to virtual memory~\cite{spark}.
+
+A Spark program has a driver that holds the main flow and launches the parallel operations. The first version supports reduce, collect, and foreach. Spark also provides two shared variables. The broadcast variable is used for big read-only data, such as a lookup table, and it is sent to each worker only one time. The accumulator can only be added to, and only the driver can read it, so it is good for counters and sums and it is easy to make it fault tolerant. The paper gives three examples: text search, logistic regression, and alternating least squares. For logistic regression, the authors say that the Spark version is different from the serial version in only three lines~\cite{spark}.
+
+Spark is written in Scala and runs on Mesos, which allows many applications to share one cluster. Each RDD knows its parent and the transformation that created it, and it can tell the scheduler its preferred locations, so the tasks run near the data. When a machine fails, Spark runs the lineage again from the parent datasets in order to rebuild only the lost partitions~\cite{spark}.
+
+The experiments are small, and the authors say that Spark is still a prototype. For logistic regression with 29 GB data on 20 EC2 nodes, Hadoop needed 127 seconds for each iteration. The first Spark iteration took 174 seconds, but the next iterations took only 6 seconds each because the data was in memory, so the job was up to 10 times faster. When one node was killed in a 10-iteration run, the job was about 50 seconds (21\%) slower, but it still finished. In the interactive test, a 39 GB Wikipedia dump was loaded into the memory of 15 machines. The first query took about 35 seconds, and the next queries took 0.5 to 1 second~\cite{spark}.
+
+\section{Haystack: One Disk Operation for a Photo Read}
+
+At that time, Facebook had over 65 billion photos. For each photo, it stores four images of different sizes, so there were more than 260 billion images and over 20 petabytes of data. About one billion new photos were added every week, and at the peak time Facebook served over one million images per second. The old design saved each photo as a file on NAS machines mounted with NFS, and the authors found that the main problem was the metadata. To read a file, the file system must convert the file name to an inode, read the inode, and only then read the data, and each of these steps may need a disk operation. Even after making the directories smaller, one photo read needed about three disk operations, and sometimes more than ten. Caching helped only a little, because the less popular photos (the long tail) are almost never in the cache. Thus, the authors concluded that caching is not enough, and the metadata itself must be small enough to stay in main memory~\cite{haystack}.
+
+Haystack has four goals: high throughput and low latency (at most one disk operation per read), fault tolerance, low cost (about 28\% lower cost for each usable terabyte and about 4 times more reads per second than NAS), and simplicity. It has three parts. The Store keeps the photos on disk, and it is the only part that handles the file system metadata. The photos are saved in very large files called physical volumes (about 100 GB each), and every photo is written to several physical volumes on different machines, which gives the copies. The Directory keeps the mapping from logical to physical volumes, balances the load, and marks volumes as read-only. The Cache is a distributed hash table that works as a small internal CDN and protects the Store from too many requests~\cite{haystack}.
+
+Inside a volume file, every photo is stored as a needle. A needle has a header, a random cookie (so that people cannot guess the photo URLs), the photo ID as the key, an alternate key for the image size, flags, the size, the data, and a checksum. Each machine keeps an index in memory that maps the key to the offset and the size of the needle. To read a photo, the machine looks in the memory index, makes one seek, reads the whole needle at once, and checks the cookie and the checksum. The writes are only appends at the end of the volume file, a delete only sets a flag, and the photos are never overwritten. If a photo is changed, a new needle with the same key is added, and the one with the highest offset is the current one~\cite{haystack}.
+
+A background process called pitchfork checks every Store machine, and if a machine keeps failing, it marks the volumes of that machine as read-only. Compaction is an online process that copies the live needles to a new file and skips the deleted ones, which is important because about 25\% of the photos are deleted in one year. The authors also reduced the memory use by about 20\%, and in the end Haystack needs about 40 bytes of memory for the four sizes of a photo, while one XFS inode alone is 536 bytes~\cite{haystack}.
+
+Every day, users upload about 120 million photos, which become about 1.44 billion writes inside Haystack because of the four sizes and the three locations. In a benchmark on one Store machine, Haystack achieved about 85\% of the read throughput of the raw disks, with about 17\% more latency~\cite{haystack}.
+
+\section{ApproxJoin: Cheaper Joins by Filtering and Sampling}
+
+The third paper is about queries. A join puts together the records from datasets that have the same key. In a cluster, joins are expensive mostly because of the communication, since the records with the same key must go to the same machine, and so a lot of data is shuffled over the network. One way to make it faster is the approximation, which gives an estimate with an error bound. The authors say that the existing methods are not good for joins. If each input is sampled before the join, the result is not an unbiased sample of the join output, and the accuracy can be up to ten times worse. If the sampling is done after the join, the accuracy is good, but the whole join result must be shuffled first, so the query is 3 to 7 times slower~\cite{approxjoin}.
+
+ApproxJoin is built on Apache Spark. The user adds a budget to an SQL-like query, which is either a time limit such as 120 seconds or an error target such as 0.01 with 95\% confidence. Then the system works in two stages~\cite{approxjoin}.
+
+In the first stage, ApproxJoin builds a Bloom filter for each input dataset. A Bloom filter is a small structure that tells whether a key is in a set, with a small chance of a wrong ``yes''. The filters are combined with AND into one join filter, which is broadcast to all nodes. Each node removes the records whose keys are not in the join filter, because they cannot be part of the join. How much this helps depends on the overlap fraction, which is the part of the records that really take part in the join. If the overlap is small enough for the time budget, ApproxJoin simply does the exact join on the filtered data~\cite{approxjoin}.
+
+If not, the second stage does the sampling during the join, not before or after it. The data is stratified by the join key, so every key has its own sample and the rare keys are not lost. To avoid building the full cross-product of the records with the same key, the authors consider each key as a complete bipartite graph, and sampling one edge means choosing one random record from each side, which is cheap. A cost function converts the user budget into a sample size, and the error bounds are calculated with the central limit theorem~\cite{approxjoin}.
+
+ApproxJoin is implemented on Spark RDDs. A new approxjoin() method replaces the cross-product phase of the Spark join, and the shuffle now moves only the filtered data. The experiments use a cluster of 10 nodes. With two inputs, ApproxJoin was about 2 times faster than the Spark repartition join when the overlap was below 4\%. The gain went down to 1.06 times at 10\% overlap and disappeared at 20\%, so the filtering alone helps mostly when only a few records match. Over all the experiments, the authors report 6 to 9 times faster joins than normal Spark at the same sampling rate, and 5 to 82 times less shuffled data. On CAIDA network traces, the filtering alone gave about 300 times less shuffled data, and at the same sampling fraction ApproxJoin was about 42 times more accurate than sampling before the join~\cite{approxjoin}.
+
+\section{Comparison and Discussion}
+
+All three papers start by asking where the time goes, and in all of them the answer is not the computation. In Spark, it is reading the same data from disk again and again. In Haystack, it is the extra disk operations to find a file before reading it. In ApproxJoin, it is the shuffle of the records over the network. Then each design removes the cost by putting something small and useful in the fast memory: Spark keeps the working set, Haystack keeps a small index of the needle locations, and ApproxJoin broadcasts a Bloom filter. Each system also gives up some generality for its workload. The RDDs of Spark are read-only, Haystack never overwrites photos and has few file system features, and ApproxJoin accepts an approximate answer. In each case, the user gets a smaller promise and the system gets a big gain.
+
+The systems are also different from each other. Spark and ApproxJoin are on the processing side, and Haystack is on the storage side. Spark and Haystack give exact results, but ApproxJoin trades some accuracy for speed.
+
+Each paper has its limits. The Spark paper~\cite{spark} is a prototype with small experiments, it has no grouped reduce yet, and its cache is only a hint. Haystack~\cite{haystack} is compared only with the old system of Facebook on the traffic of Facebook, and it works only if the index fits in memory. ApproxJoin~\cite{approxjoin} gives less gain when the overlap is bigger, its error tuning needs the standard deviation from an earlier run, its latency model is a straight line, and the experiments use only 10 nodes. One question that none of the papers answers is how to decide, for a new workload, which cost should be attacked first. A more general system would need a way to find the biggest cost automatically and then to choose between caching, indexing, filtering, or sampling.
+
+\section{Conclusion}
+
+In this survey, I read three papers about reducing the cost of data movement in cloud and big data systems. Spark avoids repeated disk reads by keeping the working sets in memory. Haystack avoids extra disk operations by making the photo metadata small enough for main memory. ApproxJoin avoids useless network traffic by filtering the records that cannot match and by sampling inside the join. The goals are different, but the method is similar: find the biggest cost, keep a small summary in fast memory, make a smaller promise to the user, and plan for the failures. Every gain has a price, and a good system design means choosing that price on purpose.
+
+\begin{thebibliography}{9}
+
+\bibitem{spark}
+M. Zaharia, M. Chowdhury, M. J. Franklin, S. Shenker, and I. Stoica, ``Spark: Cluster computing with working sets,'' in Proc. 2nd USENIX Workshop on Hot Topics in Cloud Computing (HotCloud '10), Boston, MA, USA, Jun. 2010.
+
+\bibitem{haystack}
+D. Beaver, S. Kumar, H. C. Li, J. Sobel, and P. Vajgel, ``Finding a needle in Haystack: Facebook's photo storage,'' in Proc. 9th USENIX Symposium on Operating Systems Design and Implementation (OSDI '10), Vancouver, BC, Canada, Oct. 2010, pp.~47--60.
+
+\bibitem{approxjoin}
+D. Le Quoc et al., ``Approximate distributed joins in Apache Spark,'' arXiv:1805.05874, May 2018.
+
+\end{thebibliography}
+
+\end{document}

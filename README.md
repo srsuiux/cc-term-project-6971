@@ -52,7 +52,7 @@ The full load writes `data/dblp.db` (about 3.9 GB). To export CSV files instead,
 
 Row counts, validation and query timings: [report/results.md](report/results.md).
 
-Data profile: [docs/data.md](docs/data.md).
+Data profile: [docs/data.md](docs/data.md). Schema and ER diagram: [docs/schema.md](docs/schema.md).
 
 ## Tasks
 
@@ -70,7 +70,7 @@ I am doing all the remaining work, due **December 4, 11:59 PM**.
 - [ ] Review the loader, indexes and queries (`src/load_db.py`, `sql/`)
 - [ ] Spot-check some papers in the database against dblp.org
 - [ ] Check duplicate author names (with and without DBLP numbers) and note the findings
-- [ ] Draw the ER diagram
+- [x] Draw the ER diagram
 - [ ] Write the report in the ACM template:
   - [ ] Introduction and data
   - [ ] Schema and parser

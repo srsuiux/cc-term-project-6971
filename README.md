@@ -44,11 +44,20 @@ Download `dblp.xml.gz` and `dblp.dtd` from <https://dblp.uni-trier.de/xml/> into
 ```bash
 pip install -r requirements.txt
 python3 -m pytest tests
-python3 src/load_db.py data/dblp.xml.gz    # add --limit 100000 for a sample
+python3 src/load_db.py data/dblp.xml.gz
 python3 src/run_queries.py
 ```
 
-The full load writes `data/dblp.db` (about 3.9 GB). To export CSV files instead, run `python3 src/parse_dblp.py data/dblp.xml.gz --out data/csv`.
+To try a sample, give it its own database file:
+
+```bash
+python3 src/load_db.py data/dblp.xml.gz --db data/sample.db --limit 100000
+python3 src/run_queries.py --db data/sample.db
+```
+
+**Warning:** loading drops and rebuilds the tables. Without `--db`, it replaces the full database.
+
+The full load writes `data/dblp.db` (about 4 GB). To export CSV files instead, run `python3 src/parse_dblp.py data/dblp.xml.gz --out data/csv`.
 
 ## Documents
 
@@ -71,10 +80,10 @@ I am doing all the remaining work, due **December 4, 11:59 PM**.
 
 **To do, in order**
 
-- [ ] Commit the current changes and push to GitHub
-- [ ] Review the loader, indexes and queries (`src/load_db.py`, `sql/`)
-- [ ] Spot-check some papers in the database against dblp.org
-- [ ] Check duplicate author names (with and without DBLP numbers) and note the findings
+- [x] Commit the current changes and push to GitHub
+- [x] Review the loader, indexes and queries (`src/load_db.py`, `sql/`)
+- [ ] Spot-check some papers in the database against dblp.org (checked against the XML; website still to do)
+- [x] Check duplicate author names (with and without DBLP numbers) and note the findings
 - [x] Draw the ER diagram
 - [ ] Write the report in the ACM template:
   - [ ] Introduction and data

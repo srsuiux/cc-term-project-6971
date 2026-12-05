@@ -2,7 +2,7 @@
 -- :author and :keyword are parameters.
 
 -- name: top_authors
-SELECT a.name, COUNT(*) AS papers
+SELECT a.name, COUNT(DISTINCT pa.publication_id) AS papers
 FROM publication_author pa
 JOIN author a ON a.id = pa.author_id
 GROUP BY pa.author_id
@@ -26,7 +26,7 @@ ORDER BY papers DESC, v.name
 LIMIT 10;
 
 -- name: coauthors
-SELECT other.name, COUNT(*) AS shared_papers
+SELECT other.name, COUNT(DISTINCT mine.publication_id) AS shared_papers
 FROM author a
 JOIN publication_author mine ON mine.author_id = a.id
 JOIN publication_author theirs

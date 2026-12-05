@@ -17,6 +17,15 @@ def test_load_and_query(xml_path, tmp_path):  # noqa: F811
     params = {"author": "Wei Wang 0001", "keyword": "second"}
     results = {name: connection.execute(sql, params).fetchall()
                for name, sql in read_queries().items()}
+
+    # An author listed twice on one paper still counts that paper once.
+    connection.execute(
+        "INSERT INTO publication_author "
+        "SELECT publication_id, author_id, author_order + 100 "
+        "FROM publication_author")
+    for name in ("top_authors", "coauthors"):
+        assert connection.execute(
+            read_queries()[name], params).fetchall() == results[name]
     connection.close()
 
     assert results["top_authors"][0] == ("Wei Wang 0001", 2)
